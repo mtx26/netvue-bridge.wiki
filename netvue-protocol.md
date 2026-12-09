@@ -179,8 +179,8 @@ et ne garantissent pas la compatibilité des modèles Vigil.
   l'application ne prouve pas qu'une caméra donnée les annonce ou les utilise.
 - La commande `Q=5` utilise les directions `OFF=0`, `DEVICE2CLIENT=1`,
   `CLIENT2DEVICE=2` et `TWOWAY=3`. Le pont demande normalement
-  `DEVICE2CLIENT` ; son mode expérimental `talk` demande `TWOWAY` et envoie un
-  fichier AAC-LC/ADTS. L'APK utilise statiquement AAC-LC; le choix effectif
+  `DEVICE2CLIENT`, puis `TWOWAY` le temps de la parole du micro (trames
+  AAC-LC/ADTS). L'APK utilise statiquement AAC-LC; le choix effectif
   ADTS/LATM reste inconnu tant que les options exécutées et le flux émis ne
   sont pas observés.
 - Dans le code décompilé, `AndroidAECVoiceService.initAndStartRecord` démarre
@@ -201,7 +201,11 @@ et ne garantissent pas la compatibilité des modèles Vigil.
 - Le pont sélectionne l'audio seulement si la découverte annonce la capacité
   correspondante et retombe sur une sélection vidéo seule si l'appareil rejette
   la sélection A/V. Il publie AAC/ADTS et PCM 16 bits en RTP avec l'horloge
-  audio dérivée de l'origine temporelle vidéo. Le lecteur Android standard
+  audio dérivée de l'origine temporelle vidéo. L'ACK ne dit pas si l'audio
+  sera AAC ou PCM : quand l'audio est sélectionné, le pont attend la première
+  trame audio, au plus 1 s, avant de publier, pour que la première description
+  RTSP contienne déjà l'audio (choix Go : sinon la publication redémarrait,
+  déconnectant go2rtc et Frigate, à chaque connexion). Le lecteur Android standard
   utilise aussi PCM 16 bits indépendamment de `samplesize` ; l'ordre des octets
   PCM sur cette caméra reste non vérifié. Le décodeur PCMU de l'application
   n'est pas implémenté par le pont.

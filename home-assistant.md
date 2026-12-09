@@ -50,14 +50,18 @@ alors l'adresse.
 | Entité | Type | Contenu |
 |---|---|---|
 | *(nom de la caméra)* | Caméra | Direct, son et micro par le go2rtc de HA ; image instantanée |
-| Flux RTSP H.264 disponible | Capteur binaire | `on` quand le flux RTSP du pont annonce une vidéo H.264 |
-| Caméra indisponible | Capteur binaire (problème) | `on` quand ce flux n'est pas disponible : pratique pour les alertes |
+| Caméra indisponible | Capteur binaire (problème) | `on` quand le flux RTSP du pont n'annonce pas de vidéo H.264 : pratique pour les alertes |
+| Détection Frigate indisponible | Capteur binaire (problème) | `on` quand le sous-flux `_sd`, sur lequel Frigate détecte, ne reçoit plus d'images ; inconnu sans sous-flux |
 | État de la session | Capteur (diagnostic) | `supervising`, `stopping`, `stopped`, `failed` ; attribut `error` en cas d'échec |
 | Diagnostic caméra | Capteur (diagnostic) | Cause lisible, voir ci-dessous |
 | Images par seconde | Capteur | Cadence publiée du flux principal ; sous 3, images-clés seules |
 | Débit vidéo | Capteur | kbit/s reçus de la caméra |
 | Résolution | Capteur | Par exemple `1920×1080` ; indisponible avant la première image |
-| Redémarrer la session | Bouton (configuration) | Actif seulement si la session est arrêtée ou en échec |
+| Redémarrer la session | Bouton (configuration) | Actif seulement si la session est arrêtée ou en échec (le pont la relance de lui-même chaque minute) |
+
+Le capteur binaire « Flux RTSP H.264 disponible », inverse exact de
+**Caméra indisponible**, a été retiré : il est supprimé des installations
+existantes au chargement de l'intégration.
 
 Pour le petit badge 80×80 à côté du nom, l'image entière est inscrite sur fond
 noir, sans déformation ; les autres captures ne sont pas modifiées. Sans
@@ -88,10 +92,12 @@ Attributs : `connection_state`, `last_frame_at`, `reconnection_count`,
 pont les fournit `connection_port`, `wifi_ssid`, `wifi_signal_level` (entier
 brut, **unité inconnue** ; les caméras testées annoncent 0) et `capabilities`
 (`audio`, `flip`, `light`, `sd_card` ; une capacité absente est inconnue, pas
-fausse). Ces valeurs ne sont pas journalisées.
+fausse). Ces valeurs ne sont pas journalisées. `last_frame_at` et
+`downtime_seconds`, qui changent à chaque interrogation, ne sont pas gardés
+dans l'historique.
 
-Après un échec définitif, corriger la cause puis appuyer sur **Redémarrer la
-session** : le pont ne relance jamais seul une session en échec. Voir
+Après un échec, le pont relance la session toutes les minutes ; corriger la
+cause puis appuyer sur **Redémarrer la session** pour ne pas attendre. Voir
 [Dépannage](depannage).
 
 ### Fiche appareil
@@ -128,8 +134,8 @@ Comportement :
   parole ne coupe pas la vidéo.
 
 Validé en réel en décembre 2026 : son audible sur le haut-parleur depuis le
-navigateur et l'iPhone, sur le LAN. Hors du domicile, voir
-[Accès distant](acces-distant).
+navigateur et l'iPhone, sur le LAN puis en 4G par TURN (voir
+[Accès distant](acces-distant)).
 
 ## Exemple : alerte « caméra indisponible »
 
@@ -166,9 +172,10 @@ pont sont gardés tels quels : les relire avant de partager le fichier.
 
 ## Ce que l'intégration ne fait pas
 
-Ni détection d'objets, ni enregistrement, ni relecture, ni notifications
-d'événements : c'est le rôle de [Frigate](frigate), à qui chaque caméra
-est proposée automatiquement.
+Ni détection d'objets, ni enregistrement, ni relecture : c'est le rôle de
+[Frigate](frigate), à qui chaque caméra est proposée automatiquement.
+Netvue Local envoie seulement les alertes de Frigate sur les téléphones
+choisis (voir [Alertes sur les téléphones](frigate#alertes-sur-les-téléphones)).
 
 ## Voir aussi
 

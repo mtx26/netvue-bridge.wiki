@@ -19,7 +19,7 @@ localement, sans cloud, dans Home Assistant et Frigate.
 | Page | Pour… |
 |---|---|
 | [Fonctionnement](fonctionnement) | Comprendre l'architecture, le cycle de vie d'une caméra, la vidéo, le son et le micro, la sécurité |
-| [Pont Go](bridge) | Commandes `serve`/`run`/`test`/`talk`, API HTTP, serveur RTSP, limites vidéo |
+| [Pont Go](bridge) | Commandes `serve`/`run`/`test`, API HTTP, serveur RTSP, limites vidéo |
 | [Tests et développement](testing) | Compiler, lancer les tests Go et HA (y compris avec Docker), simulateur, CI |
 | [Roadmap](roadmap) | Ce qui est fait, testé, validé en réel ou à faire |
 | [Schémas UML](https://github.com/mtx26/netvue-ha/blob/main/uml/README.md) | Diagrammes d'architecture et de séquence |

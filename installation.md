@@ -71,9 +71,15 @@ ne sont pas encore configurées ; on peut aussi taper l'IPv4 privée d'une
 caméra. Donner un nom (par exemple « Entrée ») et valider : la session démarre
 aussitôt.
 
-Vérifier ensuite l'image de l'entité caméra, le capteur **Flux RTSP H.264
-disponible** et le **Diagnostic caméra** (voir
+Vérifier ensuite l'image de l'entité caméra, le capteur **Caméra indisponible**
+(`off`) et le **Diagnostic caméra** (voir
 [Utilisation dans Home Assistant](home-assistant)).
+
+## 6. Brancher Frigate
+
+Frigate démarre sans caméra ni MQTT. Suivre sa
+[mise en route](frigate#mise-en-route) : broker MQTT, intégration MQTT de
+HA, intégration Frigate puis, au choix, alertes sur les téléphones.
 
 ## Mettre à jour
 

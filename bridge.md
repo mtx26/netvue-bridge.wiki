@@ -23,7 +23,6 @@ test ne doit recevoir l'adresse d'une caméra réelle.
 | `serve` | Production : API HTTP, serveur RTSP `127.0.0.1:8554`, deux sessions par caméra ajoutée par HA |
 | `run` | Une caméra supervisée jusqu'à Ctrl+C ou SIGTERM, servie à l'adresse `--rtsp` |
 | `test` | Session bornée par `--duration` (obligatoire, positive) |
-| `talk` | Expérimental : session bornée qui envoie un fichier AAC au haut-parleur |
 
 ```text
 netvue-bridge serve --source 192.168.10.10 --listen 127.0.0.1:8765
@@ -31,14 +30,11 @@ netvue-bridge test --source 192.168.10.10 --camera 192.168.10.20 \
   --rtsp rtsp://127.0.0.1:8560/netvue_test --duration 15s
 netvue-bridge run --source 192.168.10.10 --camera 192.168.10.20 \
   --rtsp rtsp://127.0.0.1:8560/netvue_test
-netvue-bridge talk --source 192.168.10.10 --camera 192.168.10.20 \
-  --rtsp rtsp://127.0.0.1:8560/netvue_test --duration 30s \
-  --audio clip.aac --delay 5s
 ```
 
 - `--source` : IPv4 locale du nœud sur le réseau des caméras (interface de
   découverte).
-- `test`, `run` et `talk` contactent une **caméra réelle** : à n'utiliser
+- `test` et `run` contactent une **caméra réelle** : à n'utiliser
   qu'avec autorisation, jamais en parallèle d'un `serve` qui gère la même
   caméra, et sur un autre port que 8554. L'URL `--rtsp` exige un hôte loopback,
   un port explicite et un chemin.
@@ -47,14 +43,13 @@ netvue-bridge talk --source 192.168.10.10 --camera 192.168.10.20 \
 - `run` réessaie les erreurs récupérables après 2, 4, 8, 16 puis 30 s au plus
   (retour à 2 s après 5 min stables), sans plafond ; refus d'authentification,
   configuration invalide et erreur critique arrêtent le programme.
-- `talk` : fichier AAC-LC/ADTS de 30 s au plus, à la fréquence et aux canaux
-  annoncés par la caméra ; la durée de session doit dépasser fichier et délai.
-  Il ouvre sa propre connexion caméra ; la restitution sur le haut-parleur par
-  cette commande n'est pas confirmée. Le micro de HA passe par le backchannel
-  de `serve`, pas par `talk`.
+- Le micro passe par le backchannel RTSP de `serve`.
 
-Variable d'environnement de `serve` : `NETVUE_SUB_STREAM=0` désactive le
-sous-flux `_sd` (utilisé par le scénario E2E de la CI). Les variables
+Variables d'environnement de `serve` : `NETVUE_SUB_STREAM=0` désactive le
+sous-flux `_sd` (utilisé par le scénario E2E de la CI) ;
+`NETVUE_CAMERAS_FILE` est le fichier où le pont garde ses caméras pour les
+relancer à son redémarrage (`/data/cameras.json` dans la stack, volume
+`netvue-bridge-data`). Les variables
 `NETVUE_CLOUDFLARE_TURN_KEY_ID` et `NETVUE_CLOUDFLARE_TURN_API_TOKEN` existent
 mais Home Assistant écrase ces réglages à chaque démarrage : configurer TURN
 dans HA.
@@ -90,6 +85,7 @@ authentification : ne jamais la publier. `{host}` est l'IPv4 de la caméra.
   "metadata": {"serial_number": "…", "firmware_version": "…",
                "wifi_ssid": "…", "wifi_signal_level": 0,
                "capabilities": {"audio": true}},
+  "sub_stream": {"state": "connected", "last_frame_at": "…", "error": "…"},
   "health": {"state": "connected", "last_frame_at": "…",
              "frame_rate": 12.5, "bitrate_kbps": 900,
              "width": 1920, "height": 1080,
@@ -100,12 +96,17 @@ authentification : ne jamais la publier. `{host}` est l'IPv4 de la caméra.
 
 `state` vaut `supervising`, `stopping`, `stopped` ou `failed` ;
 `health.state` vaut `connected`, `degraded`, `reconnecting`, `unavailable` ou
-`recovered`. Les champs `metadata`, `health`, `connection_port`, `error` et
-`last_error` sont facultatifs. Erreurs : 400 requête invalide, 404 inconnue,
+`recovered` ; `sub_stream.state` vaut `connecting`, `connected` ou
+`unavailable`. Les champs `metadata`, `health`, `sub_stream`,
+`connection_port`, `error` et `last_error` sont facultatifs. Erreurs : 400 requête invalide, 404 inconnue,
 409 conflit, 503 gestionnaire arrêté, avec `{"error": "…"}`.
 
-Un nom de flux est unique et ne peut pas finir par `_sd`. Le statut ne
-montre pas le sous-flux : son arrêt n'apparaît que dans le journal du pont.
+Un nom de flux est unique et ne peut pas finir par `_sd`.
+
+`netvue-bridge healthcheck` interroge `GET /api/v1/status` (3 s au plus) :
+c'est le contrôle de santé de l'image, qui fait remplacer par Swarm un pont
+dont l'API ne répond plus. La stack relance le pont sans limite de
+tentatives.
 
 ## Serveur RTSP
 
